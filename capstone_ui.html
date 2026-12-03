@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainwave Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#170E2E; --ink2:#241848; --chalk:#F6F3FF; --muted:#B5ABD6;
+  --violet:#7B5CFF; --tangerine:#FF8A3D; --mint:#3DDBB0; --rose:#FF5C7A;
+  --display:'Bricolage Grotesque','Trebuchet MS',sans-serif;
+  --body:'DM Sans','Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:var(--body);color:var(--chalk);background:var(--ink);
+  background-image:
+    radial-gradient(circle at 12% 18%,rgba(123,92,255,.35),transparent 38%),
+    radial-gradient(circle at 88% 82%,rgba(255,138,61,.22),transparent 40%);
+  display:grid;place-items:center;padding:20px;line-height:1.5;
+}
+.app{width:100%;max-width:720px}
+.screen{display:none}
+.screen.active{display:block}
+h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.02em}
+
+/* Start */
+.hero h1{font-size:clamp(2.8rem,10vw,5.2rem);font-weight:800;margin-bottom:18px}
+.hero h1 span{display:inline-block;transform:rotate(-3deg);background:var(--tangerine);color:var(--ink);padding:0 .18em;border-radius:.18em}
+.hero p{color:var(--muted);font-size:1.1rem;max-width:46ch;margin-bottom:30px}
+.cats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:22px}
+.cat{
+  text-align:left;border:2px solid transparent;border-radius:22px;padding:18px;cursor:pointer;
+  background:var(--ink2);color:var(--chalk);font:inherit;transition:transform .15s,border-color .15s;
+}
+.cat:hover{transform:translateY(-3px)}
+.cat[aria-pressed="true"]{border-color:var(--c)}
+.cat .dot{width:40px;height:40px;border-radius:14px;background:var(--c);display:grid;place-items:center;font-size:1.3rem;margin-bottom:12px}
+.cat b{font-family:var(--display);font-size:1.2rem;display:block}
+.cat small{color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{
+  font:700 1rem var(--body);border:0;border-radius:999px;padding:15px 30px;cursor:pointer;
+  background:var(--chalk);color:var(--ink);transition:transform .12s,box-shadow .12s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 rgba(246,243,255,.18)}
+.btn.ghost{background:transparent;color:var(--chalk);border:2px solid rgba(246,243,255,.3)}
+.best{color:var(--muted);font-size:.95rem}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+
+/* Quiz */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}
+.pill{background:var(--ink2);border-radius:999px;padding:8px 16px;font-weight:700;font-size:.95rem}
+.pill.streak{color:var(--tangerine)}
+.bar{height:8px;background:var(--ink2);border-radius:9px;overflow:hidden;margin-bottom:30px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--mint));transition:width .4s}
+.qwrap{display:flex;gap:22px;align-items:center;margin-bottom:28px}
+.timer{position:relative;flex:none;width:92px;height:92px}
+.timer svg{transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:9}
+.timer .bg{stroke:var(--ink2)}
+.timer .fg{stroke:var(--mint);stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke .3s}
+.timer.low .fg{stroke:var(--rose)}
+.timer span{position:absolute;inset:0;display:grid;place-items:center;font:800 1.9rem var(--display)}
+.q{font-size:clamp(1.35rem,4.5vw,2rem);font-weight:700}
+.opts{display:grid;gap:12px}
+.opt{
+  display:flex;gap:14px;align-items:center;text-align:left;font:500 1.05rem var(--body);
+  color:var(--chalk);background:var(--ink2);border:2px solid transparent;border-radius:18px;
+  padding:16px 18px;cursor:pointer;transition:transform .12s,background .2s,border-color .2s;
+}
+.opt:hover:not(:disabled){transform:translateX(6px);border-color:var(--violet)}
+.opt .k{flex:none;width:34px;height:34px;border-radius:11px;background:rgba(246,243,255,.1);display:grid;place-items:center;font-weight:700}
+.opt:disabled{cursor:default}
+.opt.right{background:rgba(61,219,176,.18);border-color:var(--mint)}
+.opt.right .k{background:var(--mint);color:var(--ink)}
+.opt.wrong{background:rgba(255,92,122,.16);border-color:var(--rose);animation:shake .3s}
+.opt.wrong .k{background:var(--rose);color:var(--ink)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:52px;margin-top:20px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.fb p{color:var(--muted)}
+.fb .btn{padding:12px 24px}
+
+/* Result */
+.result h2{font-size:clamp(2.2rem,8vw,3.6rem);margin-bottom:6px}
+.score{
+  display:grid;place-items:center;width:170px;height:170px;border-radius:50%;margin:26px 0;
+  background:conic-gradient(var(--mint) calc(var(--p)*1%),var(--ink2) 0);
+}
+.score div{width:138px;height:138px;border-radius:50%;background:var(--ink);display:grid;place-items:center;font:800 2.6rem var(--display)}
+.score small{display:block;font:500 .85rem var(--body);color:var(--muted);text-align:center;margin-top:-30px}
+.review{display:grid;gap:8px;margin:22px 0 28px}
+.review div{display:flex;gap:12px;background:var(--ink2);border-radius:14px;padding:12px 16px;font-size:.95rem}
+.review em{font-style:normal;font-weight:700;flex:none}
+.review .ok em{color:var(--mint)} .review .no em{color:var(--rose)}
+.review span{color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:480px){.timer{width:72px;height:72px}.timer svg{width:72px;height:72px}.timer span{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <!-- Start -->
+  <section class="screen hero active" id="start">
+    <h1>Test your <span>brain</span> in five.</h1>
+    <p>Pick a topic, answer before the clock runs out, and keep your streak alive. Faster answers earn bonus points.</p>
+    <div class="cats" id="cats"></div>
+    <div class="row">
+      <button class="btn" id="go">Start quiz</button>
+      <span class="best" id="best"></span>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section class="screen" id="quiz">
+    <div class="top">
+      <span class="pill" id="count">Question 1 of 5</span>
+      <span class="pill streak" id="streak">Streak 0</span>
+      <span class="pill" id="pts">0 pts</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="qwrap">
+      <div class="timer" id="timer" aria-label="Time left">
+        <svg width="92" height="92" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" id="ring" cx="50" cy="50" r="42"/></svg>
+        <span id="sec">20</span>
+      </div>
+      <h2 class="q" id="q"></h2>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div class="fb"><p id="msg"></p><button class="btn" id="next" hidden>Next question</button></div>
+  </section>
+
+  <!-- Result -->
+  <section class="screen result" id="end">
+    <h2 id="title"></h2>
+    <p id="sub" style="color:var(--muted)"></p>
+    <div class="score" id="score"><div id="pct"></div></div>
+    <div class="review" id="review"></div>
+    <div class="row">
+      <button class="btn" id="again">Play again</button>
+      <button class="btn ghost" id="home">Change topic</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ---------- Question bank (edit freely) ---------- */
+const BANK = {
+  science:{name:"Science",icon:"🔬",color:"#3DDBB0",desc:"Atoms to galaxies",q:[
+    {q:"Which planet has the most moons in our solar system?",o:["Jupiter","Saturn","Uranus","Neptune"],a:1},
+    {q:"What gas do plants absorb from the air?",o:["Oxygen","Nitrogen","Carbon dioxide","Helium"],a:2},
+    {q:"What is the chemical symbol for gold?",o:["Ag","Au","Gd","Go"],a:1},
+    {q:"How many bones are in an adult human body?",o:["186","206","256","306"],a:1},
+    {q:"What is the hardest natural substance?",o:["Quartz","Steel","Diamond","Topaz"],a:2}]},
+  tech:{name:"Technology",icon:"💻",color:"#7B5CFF",desc:"Code, chips and the web",q:[
+    {q:"What does HTML stand for?",o:["HyperText Markup Language","High Transfer Mode Link","HyperTool Machine Language","Home Text Markup Level"],a:0},
+    {q:"Which language adds interactivity to web pages?",o:["CSS","JavaScript","SQL","XML"],a:1},
+    {q:"What does CPU stand for?",o:["Central Process Unit","Core Power Unit","Central Processing Unit","Computer Primary Unit"],a:2},
+    {q:"Which company created the Python language's name from a comedy show?",o:["Monty Python's Flying Circus","Nobody, it is a snake","Python Airlines","Pythagoras Labs"],a:0},
+    {q:"Which symbol starts a CSS id selector?",o:[".","#","@","&"],a:1}]},
+  world:{name:"World",icon:"🌍",color:"#FF8A3D",desc:"Places and people",q:[
+    {q:"What is the capital of Australia?",o:["Sydney","Melbourne","Canberra","Perth"],a:2},
+    {q:"Which is the longest river in Africa?",o:["Congo","Nile","Niger","Zambezi"],a:1},
+    {q:"Which country has the most people?",o:["India","USA","Indonesia","Brazil"],a:0},
+    {q:"Mount Everest lies on the border of Nepal and…",o:["India","Bhutan","China (Tibet)","Pakistan"],a:2},
+    {q:"Which ocean is the largest?",o:["Atlantic","Indian","Arctic","Pacific"],a:3}]}
+};
+const TIME = 20, LETTERS = ["A","B","C","D"];
+const $ = id => document.getElementById(id);
+let cat = "science", qs = [], i = 0, score = 0, streak = 0, left = TIME, tick = null, log = [];
+
+/* ---------- Helpers ---------- */
+const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); $(id).classList.add("active"); };
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+
+function showBest(){
+  const b = store.get("quiz-best-" + cat);
+  $("best").textContent = b ? "Best in " + BANK[cat].name + ": " + b + " pts" : "No score yet for this topic";
+}
+
+/* ---------- Start screen ---------- */
+Object.entries(BANK).forEach(([key, c]) => {
+  const b = document.createElement("button");
+  b.className = "cat"; b.style.setProperty("--c", c.color); b.setAttribute("aria-pressed", key === cat);
+  b.innerHTML = `<div class="dot">${c.icon}</div><b>${c.name}</b><small>${c.desc}</small>`;
+  b.onclick = () => { cat = key; document.querySelectorAll(".cat").forEach(x => x.setAttribute("aria-pressed", x === b)); showBest(); };
+  $("cats").appendChild(b);
+});
+showBest();
+
+/* ---------- Game flow ---------- */
+function start(){
+  qs = shuffle(BANK[cat].q).map(x => {
+    const opts = x.o.map((t, idx) => ({t, ok: idx === x.a}));
+    return {q: x.q, opts: shuffle(opts)};
+  });
+  i = 0; score = 0; streak = 0; log = [];
+  show("quiz"); render();
+}
+
+function render(){
+  const q = qs[i];
+  $("count").textContent = `Question ${i + 1} of ${qs.length}`;
+  $("bar").style.width = (i / qs.length * 100) + "%";
+  $("q").textContent = q.q;
+  $("msg").textContent = ""; $("next").hidden = true;
+  $("streak").textContent = "Streak " + streak; $("pts").textContent = score + " pts";
+  $("opts").innerHTML = "";
+  q.opts.forEach((o, idx) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.innerHTML = `<span class="k">${LETTERS[idx]}</span><span>${o.t}</span>`;
+    b.onclick = () => answer(idx);
+    $("opts").appendChild(b);
+  });
+  left = TIME; paintTimer();
+  clearInterval(tick);
+  tick = setInterval(() => { left--; paintTimer(); if (left <= 0) answer(-1); }, 1000);
+}
+function paintTimer(){
+  $("sec").textContent = Math.max(left, 0);
+  $("ring").style.strokeDashoffset = 264 * (1 - left / TIME);
+  $("timer").classList.toggle("low", left <= 5);
+}
+
+function answer(pick){
+  clearInterval(tick);
+  const q = qs[i], btns = [...document.querySelectorAll(".opt")];
+  btns.forEach((b, idx) => { b.disabled = true; if (q.opts[idx].ok) b.classList.add("right"); });
+  const correct = pick >= 0 && q.opts[pick].ok;
+  if (pick >= 0 && !correct) btns[pick].classList.add("wrong");
+  if (correct){
+    streak++;
+    const gain = 100 + left * 5 + (streak > 1 ? (streak - 1) * 10 : 0);
+    score += gain;
+    $("msg").textContent = `Correct! +${gain} points`;
+  } else {
+    streak = 0;
+    $("msg").textContent = pick < 0 ? "Time's up. The right answer is highlighted." : "Not quite. The right answer is highlighted.";
+  }
+  log.push({q: q.q, ok: correct, ans: q.opts.find(o => o.ok).t});
+  $("streak").textContent = "Streak " + streak; $("pts").textContent = score + " pts";
+  $("bar").style.width = ((i + 1) / qs.length * 100) + "%";
+  $("next").hidden = false;
+  $("next").textContent = i === qs.length - 1 ? "See results" : "Next question";
+  $("next").focus();
+}
+
+function finish(){
+  const right = log.filter(l => l.ok).length, pct = Math.round(right / qs.length * 100);
+  const prev = Number(store.get("quiz-best-" + cat)) || 0;
+  const record = score > prev;
+  if (record) store.set("quiz-best-" + cat, score);
+  $("title").textContent = pct === 100 ? "Flawless." : pct >= 60 ? "Nice work." : "Good try.";
+  $("sub").textContent = `${right} of ${qs.length} correct, ${score} points` + (record ? ". New personal best!" : ".");
+  $("score").style.setProperty("--p", pct);
+  $("pct").textContent = pct + "%";
+  $("review").innerHTML = log.map(l =>
+    `<div class="${l.ok ? "ok" : "no"}"><em>${l.ok ? "Right" : "Missed"}</em><div style="display:block;background:none;padding:0"><div style="display:block;background:none;padding:0">${l.q}</div><span>Answer: ${l.ans}</span></div></div>`
+  ).join("");
+  show("end");
+}
+
+$("go").onclick = start;
+$("next").onclick = () => { i++; i < qs.length ? render() : finish(); };
+$("again").onclick = start;
+$("home").onclick = () => { showBest(); show("start"); };
+</script>
+</body>
+</html>
